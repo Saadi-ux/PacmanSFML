@@ -1,5 +1,3 @@
-#include <iostream>
-#include <fstream>
 #include <cmath>
 #include <string>
 #include <SFML/Graphics.hpp>
@@ -13,18 +11,9 @@ const float HUD_H = 50.f;          // height of the HUD strip at the top
 const int NUM_GHOSTS = 4;
 
 int catDrawX = 0, catDrawY = 0;      // where the cat is drawn right now (set in drawPlayer)
-float ghostDrawX[NUM_GHOSTS] = {};
-float ghostDrawY[NUM_GHOSTS] = {};
 const int NORM_SPD = 10;           // same values as in Ghost.cpp
 const int BLUE_SPD = 16;
 const int SLIDE_STEP = 4;          // pixels the cat moves every frame (the cat steps every 8 frames, 4 x 8 covers a tile)
-
-bool isSpriteHit(int i, float hitRadius = 16.f)
-{
-	float dx = ghostDrawX[i] - (float)catDrawX;
-	float dy = ghostDrawY[i] - (float)catDrawY;
-	return (dx * dx + dy * dy) <= (hitRadius * hitRadius);
-}
 
 bool isWall(char maze[ROWS][COLS], int r, int c)
 {
@@ -69,9 +58,9 @@ void drawWalls(RenderWindow& window, char maze[ROWS][COLS])
 
 // Visual smoothing only: the game logic still moves whole cells.
 // Moves the drawn position (in pixels) toward the target, at most "step" pixels per call.
-// moveNow says whether to move on this call. A target that is far away (first frame,
-// respawn, ghost sent home) is jumped to instead of slid to.
-void slideToward(int& drawX, int& drawY, int targetX, int targetY, bool moveNow, int step)
+// A target that is far away (first frame or
+// respawn) is jumped to instead of slid to.
+void slideToward(int& drawX, int& drawY, int targetX, int targetY, int step)
 {
 	int dx = targetX - drawX;            // how far the picture still has to go
 	int dy = targetY - drawY;
@@ -81,8 +70,6 @@ void slideToward(int& drawX, int& drawY, int targetX, int targetY, bool moveNow,
 		drawY = targetY;
 		return;
 	}
-	if (!moveNow)
-		return;
 	if (dx > step) dx = step;
 	if (dx < -step) dx = -step;
 	if (dy > step) dy = step;
@@ -93,7 +80,7 @@ void slideToward(int& drawX, int& drawY, int targetX, int targetY, bool moveNow,
 
 void drawPlayer(RenderWindow& window, int prow, int pcol, int dir)
 {
-	slideToward(catDrawX, catDrawY, (int)(pcol * TILE + TILE / 2), (int)(prow * TILE + HUD_H + TILE / 2), true, SLIDE_STEP);
+	slideToward(catDrawX, catDrawY, (int)(pcol * TILE + TILE / 2), (int)(prow * TILE + HUD_H + TILE / 2), SLIDE_STEP);
 	float cx = (float)catDrawX;
 	float cy = (float)catDrawY;
 
@@ -285,8 +272,6 @@ void drawGhost(RenderWindow& window, int i, float targetCx, float targetCy, Colo
 	}
 	float cx = drawX[i];
 	float cy = drawY[i];
-	ghostDrawX[i] = cx;
-	ghostDrawY[i] = cy;
 
 	Color bodyColor = color;
 	if (scared)
@@ -358,6 +343,14 @@ void drawGhost(RenderWindow& window, int i, float targetCx, float targetCy, Colo
 	}
 }
 
+// Puts the middle of the text at (x, y)
+void centerText(Text& text, float x, float y)
+{
+	FloatRect b = text.getLocalBounds();
+	text.setOrigin({ b.position.x + b.size.x / 2.f, b.position.y + b.size.y / 2.f });
+	text.setPosition({ x, y });
+}
+
 // HUD strip at the top: score on the left, one yellow circle per life on the right
 void drawHUD(RenderWindow& window, const Font& font, int score, int lives)
 {
@@ -388,31 +381,23 @@ void drawEndScreen(RenderWindow& window, const Font& font, bool won, int score)
 
 	Text title(font, won ? "YOU WIN" : "GAME OVER", 56);
 	title.setFillColor(won ? Color::Yellow : Color::Red);
-	FloatRect b = title.getLocalBounds();
-	title.setOrigin({ b.position.x + b.size.x / 2.f, b.position.y + b.size.y / 2.f });
-	title.setPosition({ 285.f, 300.f });
+	centerText(title, 285.f, 300.f);
 	window.draw(title);
 
 	Text info(font, "Final score: " + to_string(score), 28);
 	info.setFillColor(Color::White);
-	b = info.getLocalBounds();
-	info.setOrigin({ b.position.x + b.size.x / 2.f, b.position.y + b.size.y / 2.f });
-	info.setPosition({ 285.f, 370.f });
+	centerText(info, 285.f, 370.f);
 	window.draw(info);
 
 	Text hint(font, "Press Enter to return to the menu", 18);
 	hint.setFillColor(Color(180, 180, 180));
-	b = hint.getLocalBounds();
-	hint.setOrigin({ b.position.x + b.size.x / 2.f, b.position.y + b.size.y / 2.f });
-	hint.setPosition({ 285.f, 420.f });
+	centerText(hint, 285.f, 420.f);
 	window.draw(hint);
 }
 
 // Big 3 / 2 / 1 in the middle of the maze before the game starts
 void drawCountdown(RenderWindow& window, const Font& font, int number)
 {
-	if (number < 1) number = 1;
-
 	// dim everything drawn so far (raise the 100 for darker, lower it for lighter)
 	RectangleShape dim({ 570.f, 680.f });
 	dim.setFillColor(Color(0, 0, 0, 100));
@@ -422,9 +407,7 @@ void drawCountdown(RenderWindow& window, const Font& font, int number)
 	t.setFillColor(Color::Yellow);
 	t.setOutlineColor(Color::Black);
 	t.setOutlineThickness(5.f);
-	FloatRect b = t.getLocalBounds();
-	t.setOrigin({ b.position.x + b.size.x / 2.f, b.position.y + b.size.y / 2.f });
-	t.setPosition({ 285.f, HUD_H + 21 * TILE / 2.f });
+	centerText(t, 285.f, HUD_H + 21 * TILE / 2.f);
 	window.draw(t);
 }
 
@@ -433,9 +416,7 @@ void drawMenu(RenderWindow& window, const Font& font, int choice, bool saveExist
 {
 	Text title(font, "PAC-MAN", 64);
 	title.setFillColor(Color::Yellow);
-	FloatRect b = title.getLocalBounds();
-	title.setOrigin({ b.position.x + b.size.x / 2.f, b.position.y + b.size.y / 2.f });
-	title.setPosition({ 285.f, 170.f });
+	centerText(title, 285.f, 170.f);
 	window.draw(title);
 
 	const string items[3] = { "New Game", "Continue", "Exit" };
@@ -449,9 +430,7 @@ void drawMenu(RenderWindow& window, const Font& font, int choice, bool saveExist
 
 		Text item(font, items[i], 36);
 		item.setFillColor(col);
-		b = item.getLocalBounds();
-		item.setOrigin({ b.position.x + b.size.x / 2.f, b.position.y + b.size.y / 2.f });
-		item.setPosition({ 285.f, 320.f + i * 60.f });
+		centerText(item, 285.f, 320.f + i * 60.f);
 		window.draw(item);
 
 		if (i == choice)
@@ -468,23 +447,17 @@ void drawMenu(RenderWindow& window, const Font& font, int choice, bool saveExist
 	{
 		Text msg(font, "No saved game", 24);
 		msg.setFillColor(Color::Red);
-		b = msg.getLocalBounds();
-		msg.setOrigin({ b.position.x + b.size.x / 2.f, b.position.y + b.size.y / 2.f });
-		msg.setPosition({ 285.f, 500.f });
+		centerText(msg, 285.f, 500.f);
 		window.draw(msg);
 	}
 
 	Text hint(font, "W/S or Up/Down: choose     Enter: select", 18);
 	hint.setFillColor(Color(180, 180, 180));
-	b = hint.getLocalBounds();
-	hint.setOrigin({ b.position.x + b.size.x / 2.f, b.position.y + b.size.y / 2.f });
-	hint.setPosition({ 285.f, 560.f });
+	centerText(hint, 285.f, 560.f);
 	window.draw(hint);
 
 	Text hint2(font, "Esc during the game: save and return here", 18);
 	hint2.setFillColor(Color(180, 180, 180));
-	b = hint2.getLocalBounds();
-	hint2.setOrigin({ b.position.x + b.size.x / 2.f, b.position.y + b.size.y / 2.f });
-	hint2.setPosition({ 285.f, 590.f });
+	centerText(hint2, 285.f, 590.f);
 	window.draw(hint2);
 }

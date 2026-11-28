@@ -1,10 +1,7 @@
-#include <iostream>
 #include <fstream>
-#include <cstdio>
 
 using namespace std;
 
-const float HUD_H = 50.f;
 const int ROWS = 40;
 const int COLS = 40;
 const int NUM_GHOSTS = 4;
@@ -20,7 +17,6 @@ void readMazeSize()
 {
 	ifstream size("maze.txt");
 	size >> rows >> cols;
-	size.close();
 }
 
 // Line 1: score lives | Line 2: player row col | Line 3: ghost rows/cols | then the maze rows
@@ -41,7 +37,6 @@ void saveGame(char maze[ROWS][COLS], int score, int lives, int prow, int pcol)
 			file << maze[i][j];
 		file << endl;
 	}
-	file.close();
 }
 
 // Loads savegame.txt. Returns false if there is no save or it cannot be read.
@@ -65,7 +60,6 @@ bool loadGame(char maze[ROWS][COLS], int& score, int& lives, int& prow, int& pco
 	if (!file)
 		return false;
 
-	file.close();
 	return true;
 }
 
@@ -78,11 +72,10 @@ bool hasSave()
 	return file.peek() != ifstream::traits_type::eof();
 }
 
-// Opening with ofstream and closing straight away empties the file
+// Opening with ofstream empties the file (it closes itself at the end of the function)
 void deleteSave()
 {
 	ofstream file(SAVE_FILE);
-	file.close();
 }
 
 void findPlayer(int& prow, int& pcol, char maze[ROWS][COLS])

@@ -12,15 +12,12 @@ const float HUD_H = 50.f;
 bool showBlue(int i);
 extern bool ghostBlue[NUM_GHOSTS];
 
-int Px;
-int Py;
 int ghostRow[NUM_GHOSTS];
 int ghostCol[NUM_GHOSTS];
 int ghostDir[NUM_GHOSTS];
 int ghostStartRow[NUM_GHOSTS];
 int ghostStartCol[NUM_GHOSTS];
 
-void findPlayer(int& prow, int& pcol, char maze[ROWS][COLS]);
 void drawGhost(RenderWindow& window, int i, float cx, float cy, Color color, bool scared, bool blue, int facing);
 
 bool loadMaze(const char* filename, char maze[ROWS][COLS])
@@ -38,11 +35,8 @@ bool loadMaze(const char* filename, char maze[ROWS][COLS])
 		for (int j = 0; j < cols; j++)
 			file >> maze[i][j];
 
-	file.close();
 	return true;
 }
-
-bool isWall(char maze[ROWS][COLS], int r, int c);
 
 void drawWalls(RenderWindow& window, char maze[ROWS][COLS]);
 
@@ -56,7 +50,6 @@ void initGhosts(char maze[ROWS][COLS])
 	{
 		ghostRow[i] = ghostCol[i] = -1;
 		ghostStartRow[i] = ghostStartCol[i] = -1;
-		ghostDir[i] = 0;
 	}
 
 	int n = 0;
@@ -79,8 +72,6 @@ void drawMaze(RenderWindow& window, int& prow, int& pcol, int dir, char maze[ROW
 {
 	drawWalls(window, maze);
 	drawPellets(window, maze);
-	findPlayer(prow, pcol, maze);
-
 
 	const Color ghostColors[NUM_GHOSTS] = {
 		Color::Red,

@@ -4,8 +4,6 @@
 
 #include <iostream>
 #include <optional>
-#include <ctime>
-#include <cstdlib>
 #include <SFML/Graphics.hpp>
 
 using namespace std;
@@ -49,8 +47,6 @@ void runGame(RenderWindow& window, const Font& font, Keyboard::Key key)
 
 int main()
 {
-	srand(time(0));
-
 	RenderWindow window(VideoMode({ 570, 680 }), "Pac-Man");
 	window.setFramerateLimit(60);
 	window.setKeyRepeatEnabled(false);    // one key press = one action

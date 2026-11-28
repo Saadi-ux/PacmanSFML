@@ -8,7 +8,6 @@ using namespace sf;
 
 const int ROWS = 40;
 const int COLS = 40;
-const float TILE = 30.f;
 
 // ---------- The five states (these must be the same as in main.cpp) ----------
 const int MENU = 0;
@@ -40,9 +39,6 @@ int menuChoice = MENU_NEW;    // which menu option is highlighted
 bool noSaveMsg = false;       // true = show "No saved game" on the menu
 int countdown = 3;            // the number shown during the countdown (3, 2, 1)
 int countFrames = 0;          // frames since that number appeared (60 frames = 1 second)
-
-extern int Px;
-extern int Py;
 
 // ---------- Functions that live in the other .cpp files ----------
 // Maze.cpp
@@ -92,8 +88,6 @@ void placePlayerAtStart()
 {
 	prow = startRow;
 	pcol = startCol;
-	Px = (int)(pcol * TILE + TILE / 2);
-	Py = (int)(prow * TILE + TILE / 2);
 	dir = 0;
 }
 
@@ -155,7 +149,6 @@ bool continueGame()
 		deleteSave();             // the save could not be read, so throw it away
 		return false;
 	}
-	dir = 0;
 	syncDrawState(maze);
 	return true;
 }

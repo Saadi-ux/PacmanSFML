@@ -85,11 +85,6 @@ void frightenGhosts()
 	blueLeft = 300;
 }
 
-bool isBlue(int i)
-{
-	return ghostBlue[i];
-}
-
 bool showBlue(int i)
 {
 	if (ghostBlue[i] == false)

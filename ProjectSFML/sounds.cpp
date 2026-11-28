@@ -4,7 +4,7 @@
 using namespace std;
 using namespace sf;
 
-// The order here must match the SND_ constants in main.cpp
+// The order here must match the SND_ constants in GameState.cpp
 const int NUM_SOUNDS = 9;
 const char* soundFiles[NUM_SOUNDS] = {
 	"chomp.wav", "power.wav", "eatghost.wav", "death.wav", "beep.wav",
@@ -30,7 +30,5 @@ void playSound(int id)
 {
 	if (id < 0 || id >= NUM_SOUNDS || !sounds[id])
 		return;
-	sounds[id]->stop();
-	sounds[id]->play();
-
+	sounds[id]->play();      // play() restarts a sound that is already playing
 }

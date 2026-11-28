@@ -1,5 +1,3 @@
-#include <iostream>
-#include <fstream>
 #include <SFML/Graphics.hpp>
 using namespace std;
 using namespace sf;
@@ -33,17 +31,12 @@ int movePlayer(int dir, int& prow, int& pcol, char maze[ROWS][COLS])
 			pcol--;
 
 	}
-	if (dir == 4)
+	if (dir == 4 && isWall(maze, prow, pcol + 1) != true)
 	{
 		if (pcol == 18)
-		{
-			if (isWall(maze, prow, pcol + 1) != true)
-				pcol = 0;
-		}
-		else if (isWall(maze, prow, pcol + 1) != true)
-		{
+			pcol = 0;
+		else
 			pcol++;
-		}
 	}
 
 	// What is on the tile we ended up on?
