@@ -1,6 +1,7 @@
 // main.cpp
 // The game is always in ONE state: menu, countdown, playing, win or lose.
-// runGame() below looks at the state and calls the function for it (the functions are in GameState.cpp).
+// Each frame the loop reads the input, then switches on gameState to update and draw that state.
+// (the update and draw functions are in GameState.cpp)
 
 #include <iostream>
 #include <optional>
@@ -16,32 +17,33 @@ const int PLAYING = 2;
 const int WIN = 3;
 const int LOSE = 4;
 
-int gameState = MENU;         // the state we are in right now
+int gameState = MENU;                         // the state we are in right now
+Keyboard::Key keyPressed = Keyboard::Key::Unknown;   // key pressed this frame (Unknown = none)
 
-// ---------- Functions needed by runGame() ----------
-// GameState.cpp (one function for each state)
-void runMenu(RenderWindow& window, const Font& font, Keyboard::Key key);
-void runCountdown(RenderWindow& window, const Font& font);
-void runPlaying(RenderWindow& window, const Font& font, Keyboard::Key key);
-void runEndScreen(RenderWindow& window, const Font& font, Keyboard::Key key, bool didWin);
+// ---------- Functions from GameState.cpp ----------
+void updateMenu(RenderWindow& window);
+void drawMenuScreen(RenderWindow& window, const Font& font);
+void updateCountdown();
+void drawCountdownScreen(RenderWindow& window, const Font& font);
+void updatePlaying();
+void drawGame(RenderWindow& window, const Font& font);
+void updateEndScreen();
+void drawEndState(RenderWindow& window, const Font& font, bool didWin);
 // sounds.cpp
 void loadSounds();
 
 
-// Called once per frame from main().
-// This is the ONLY place that looks at gameState.
-void runGame(RenderWindow& window, const Font& font, Keyboard::Key key)
+// Reads the window events and remembers which key was pressed this frame
+void handleInput(RenderWindow& window)
 {
-	if (gameState == MENU)
-		runMenu(window, font, key);
-	else if (gameState == COUNTDOWN)
-		runCountdown(window, font);
-	else if (gameState == PLAYING)
-		runPlaying(window, font, key);
-	else if (gameState == WIN)
-		runEndScreen(window, font, key, true);
-	else if (gameState == LOSE)
-		runEndScreen(window, font, key, false);
+	keyPressed = Keyboard::Key::Unknown;
+	while (const optional event = window.pollEvent())
+	{
+		if (event->is<Event::Closed>())
+			window.close();
+		else if (const auto* k = event->getIf<Event::KeyPressed>())
+			keyPressed = k->code;
+	}
 }
 
 
@@ -62,19 +64,36 @@ int main()
 
 	while (window.isOpen())
 	{
-		// 1) EVENTS: find out which key was pressed this frame (Unknown = none)
-		Keyboard::Key key = Keyboard::Key::Unknown;
-		while (const optional event = window.pollEvent())
-		{
-			if (event->is<Event::Closed>())
-				window.close();
-			else if (const auto* k = event->getIf<Event::KeyPressed>())
-				key = k->code;
-		}
+		handleInput(window);
 
-		// 2) Run the current game state, then show the frame
 		window.clear(Color::Black);
-		runGame(window, font, key);
+		switch (gameState)
+		{
+		case MENU:
+			updateMenu(window);
+			drawMenuScreen(window, font);
+			break;
+
+		case COUNTDOWN:
+			updateCountdown();
+			drawCountdownScreen(window, font);
+			break;
+
+		case PLAYING:
+			updatePlaying();
+			drawGame(window, font);
+			break;
+
+		case WIN:
+			updateEndScreen();
+			drawEndState(window, font, true);
+			break;
+
+		case LOSE:
+			updateEndScreen();
+			drawEndState(window, font, false);
+			break;
+		}
 		window.display();
 	}
 

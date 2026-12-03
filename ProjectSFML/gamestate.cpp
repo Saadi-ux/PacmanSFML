@@ -1,6 +1,6 @@
 // GameState.cpp
 // The code for each state (each "case" of the game): menu, countdown, playing, win and lose.
-// runGame() in main.cpp looks at gameState and calls the right function from this file.
+// The game loop in main.cpp switches on gameState and calls the update and draw functions from this file.
 
 #include <SFML/Graphics.hpp>
 
@@ -17,6 +17,7 @@ const int WIN = 3;
 const int LOSE = 4;
 
 extern int gameState;         // the state we are in right now (defined in main.cpp)
+extern Keyboard::Key keyPressed; // the key pressed this frame (set by handleInput in main.cpp)
 
 // ---------- Menu options ----------
 const int MENU_NEW = 0;
@@ -155,60 +156,69 @@ bool continueGame()
 
 
 // =====================================================
-//  ONE FUNCTION FOR EACH STATE
-//  Each one does 3 things: check the key, update the game, draw the screen
+//  UPDATE AND DRAW FUNCTIONS FOR EACH STATE
+//  main.cpp calls the update function and then the draw function of the current state
 // =====================================================
 
-void runMenu(RenderWindow& window, const Font& font, Keyboard::Key key)
+// ---------- MENU ----------
+void updateMenu(RenderWindow& window)
 {
-	// 1) check the key
-	if (key == Keyboard::Key::Up || key == Keyboard::Key::W)
+	switch (keyPressed)
 	{
+	case Keyboard::Key::Up:
+	case Keyboard::Key::W:
 		menuChoice--;
 		if (menuChoice < MENU_NEW)
 			menuChoice = MENU_EXIT;       // went past the top, jump to the bottom
 		noSaveMsg = false;
 		playSound(SND_MENU);
-	}
-	else if (key == Keyboard::Key::Down || key == Keyboard::Key::S)
-	{
+		break;
+
+	case Keyboard::Key::Down:
+	case Keyboard::Key::S:
 		menuChoice++;
 		if (menuChoice > MENU_EXIT)
 			menuChoice = MENU_NEW;        // went past the bottom, jump to the top
 		noSaveMsg = false;
 		playSound(SND_MENU);
-	}
-	else if (key == Keyboard::Key::Enter)
-	{
-		if (menuChoice == MENU_NEW)
+		break;
+
+	case Keyboard::Key::Enter:
+		switch (menuChoice)
 		{
+		case MENU_NEW:
 			if (startNewGame())
 				startCountdown();         // -> COUNTDOWN state
 			else
 				window.close();           // maze.txt is missing
-		}
-		else if (menuChoice == MENU_CONTINUE)
-		{
+			break;
+
+		case MENU_CONTINUE:
 			if (hasSave() && continueGame())
 				startCountdown();         // -> COUNTDOWN state
 			else
 				noSaveMsg = true;         // no save, so stay on the menu
-		}
-		else
-			window.close();               // Exit
-	}
+			break;
 
-	// 2) draw the screen
+		case MENU_EXIT:
+			window.close();
+			break;
+		}
+		break;
+
+	default:
+		break;
+	}
+}
+
+void drawMenuScreen(RenderWindow& window, const Font& font)
+{
 	drawMenu(window, font, menuChoice, hasSave(), noSaveMsg);
 }
 
-void runCountdown(RenderWindow& window, const Font& font)
+// ---------- COUNTDOWN ----------
+void updateCountdown()
 {
-	// 1) draw the screen
-	drawGame(window, font);
-	drawCountdown(window, font, countdown);
-
-	// 2) update the timer
 	if (countFrames == 0)
 		playSound(SND_BEEP);              // beep when each number appears
 
@@ -226,27 +236,41 @@ void runCountdown(RenderWindow& window, const Font& font)
 	}
 }
 
-void runPlaying(RenderWindow& window, const Font& font, Keyboard::Key key)
+void drawCountdownScreen(RenderWindow& window, const Font& font)
 {
-	// 1) check the key: Escape saves and goes back to the menu
-	if (key == Keyboard::Key::Escape)
+	drawGame(window, font);
+	if (countdown > 0)                    // nothing to show once it reaches 0
+		drawCountdown(window, font, countdown);
+}
+
+// ---------- PLAYING ----------
+void updatePlaying()
+{
+	// Escape saves and goes back to the menu
+	if (keyPressed == Keyboard::Key::Escape)
 	{
 		saveGame(maze, score, lives, prow, pcol);
 		gameState = MENU;                 // -> MENU state
 		return;
 	}
 
-	// 2) update the game
 	int oldRow = prow, oldCol = pcol;     // (the ghosts need to know where the player was)
 
 	readInput(dir, prow, pcol, maze);
 	int points = movePlayer(dir, prow, pcol, maze);   // points for the pellet eaten (0 if none)
 	score += points;
 
-	if (points == 50)
+	switch (points)
+	{
+	case 50:
 		playSound(SND_POWER);
-	else if (points == 10)
+		break;
+	case 10:
 		playSound(SND_CHOMP);
+		break;
+	default:
+		break;
+	}
 
 	int pelletsLeft = countTiles(maze, '.') + countTiles(maze, 'o');
 	int scoreBeforeGhosts = score;
@@ -264,22 +288,19 @@ void runPlaying(RenderWindow& window, const Font& font, Keyboard::Key key)
 	}
 	else if (score > scoreBeforeGhosts)
 		playSound(SND_GHOST);             // the player ate a blue ghost
-
-	// 3) draw the screen
-	drawGame(window, font);
 }
 
-// Used by both the WIN state and the LOSE state
-void runEndScreen(RenderWindow& window, const Font& font, Keyboard::Key key, bool didWin)
-{
-	// 1) check the key: Enter goes back to the menu
-	if (key == Keyboard::Key::Enter)
-	{
-		gameState = MENU;                 // -> MENU state
-		return;
-	}
+// (playing uses drawGame() from above)
 
-	// 2) draw the screen
+// ---------- WIN and LOSE ----------
+void updateEndScreen()
+{
+	if (keyPressed == Keyboard::Key::Enter)
+		gameState = MENU;                 // -> MENU state
+}
+
+void drawEndState(RenderWindow& window, const Font& font, bool didWin)
+{
 	drawGame(window, font);
 	drawEndScreen(window, font, didWin, score);
 }
